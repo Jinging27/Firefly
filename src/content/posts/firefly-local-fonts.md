@@ -174,4 +174,4 @@ pnpm build
 - 诊断：`pnpm check` 检查 235 个文件，0 错误、0 警告、0 提示；`pnpm type-check` 通过。
 - 构建：隔离 `node_modules/.astro/fonts`、移除代理变量并拒绝在线字体请求后，`pnpm build` 通过，生成 54 个页面，Pagefind 索引 35 个页面。
 - 其他日志：仍有既有的大分块、npm 配置和 Pagefind 无外层 HTML 的提示；它们没有导致本次构建失败，未为本次字体改造调整相关功能。
-- 开发热重载：编辑 Markdown 时观察到一次 `astro:server-app.js` 加载提示；用修改前的在线字体配置也能复现，前后文章请求均为 200。该问题单独记录，未在字体改造中修改 Astro 或 Vite 的热重载逻辑。
+- 开发热重载：编辑 Markdown 时观察到 `astro:server-app.js` 完整重载错误；用修改前的在线字体配置也能复现，前后文章请求均为 200。后续已通过独立的开发入口兼容插件处理，正文、标题和普通 Markdown 新增删除均完成浏览器验收，详见[修复 Markdown 保存时的开发热重载报错](/posts/firefly-markdown-hmr/)。
