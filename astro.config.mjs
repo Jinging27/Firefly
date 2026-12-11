@@ -56,6 +56,7 @@ import { remarkMermaid } from "./src/plugins/remark-mermaid.js";
 import { remarkPlantuml } from "./src/plugins/remark-plantuml.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
 import { remarkWikiLink } from "./src/plugins/remark-wiki-link.js";
+import { astroServerHmr } from "./src/plugins/vite-astro-server-hmr.mjs";
 import { collectUsedFontCssVars } from "./src/utils/fontHelper";
 
 const workspaceRoot = process.cwd();
@@ -361,7 +362,7 @@ export default defineConfig({
 		}),
 	},
 	vite: {
-		plugins: [tailwindcss()],
+		plugins: [astroServerHmr(), tailwindcss()],
 		server: {
 			fs: {
 				// pnpm 工作树中的 node_modules 通常是指向共享依赖目录的链接；

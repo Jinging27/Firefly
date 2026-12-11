@@ -20,6 +20,14 @@ export interface CustomFontProvider {
 	config?: Record<string, unknown>;
 }
 
+/** 本地字体变体，字符范围用于保留原有子集的加载规则。 */
+export type LocalFontVariant = {
+	src: string[];
+	weight?: string | number;
+	style?: string;
+	unicodeRange?: string[];
+};
+
 /**
  * 字体定义（Astro Font API 配置项）
  *
@@ -45,11 +53,7 @@ export type FontDefinition = {
 	display?: "auto" | "optional" | "fallback" | "block" | "swap";
 	/** 本地字体的额外选项（如 variants 定义） */
 	options?: {
-		variants?: Array<{
-			src: string[];
-			weight?: string | number;
-			style?: string;
-		}>;
+		variants?: LocalFontVariant[];
 		[key: string]: unknown;
 	};
 };

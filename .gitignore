@@ -34,6 +34,11 @@ yarn.lock
 .idea
 *.iml
 
+# 本地临时文件和 Front Matter 编辑器状态
+/_tmp_*
+/.frontmatter/database/pinnedItemsDb.json
+/.frontmatter/database/taxonomyDb.json
+
 # local agent instructions
 AGENTS.md
 CLAUDE.md
@@ -68,3 +73,7 @@ desktop.ini
 # code intelligence indexes
 .codegraph/
 .ua/
+
+# obsidian 排除.obsidian中记录当前工作区状态的文件，因为他会背频繁修改，上传易造成冲突
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
