@@ -1,0 +1,68 @@
+{
+  "$schema": "https://frontmatter.codes/frontmatter.schema.json",
+  "frontMatter.taxonomy.contentTypes": [
+    {
+      "name": "default",
+      "pageBundle": false,
+      "previewPath": null,
+      "fields": [
+        {
+          "title": "标题",
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "title": "摘要",
+          "name": "description",
+          "type": "string"
+        },
+        {
+          "title": "发布日期",
+          "name": "published",
+          "type": "datetime",
+          "default": "{{now}}",
+          "isPublishDate": true
+        },
+        {
+          "title": "更新日期",
+          "name": "updated",
+          "type": "datetime"
+        },
+        {
+          "title": "草稿",
+          "name": "draft",
+          "type": "draft"
+        },
+        {
+          "title": "封面图",
+          "name": "image",
+          "type": "image"
+        },
+        {
+          "title": "标签",
+          "name": "tags",
+          "type": "tags"
+        },
+        {
+          "title": "分类",
+          "name": "category",
+          "type": "string"
+        },
+        {
+          "title": "语言",
+          "name": "lang",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "frontMatter.framework.id": "astro",
+  "frontMatter.preview.host": "http://localhost:4321",
+  "frontMatter.content.pageFolders": [
+    {
+      "title": "博客文章",
+      "path": "[[workspace]]/src/content/posts"
+    }
+  ],
+  "frontMatter.content.publicFolder": "public"
+}
