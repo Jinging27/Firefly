@@ -1,4 +1,5 @@
 import type { Holiday } from "@/types/timeProgressConfig";
+import { getAnnualHolidays } from "./holiday-calendar";
 
 const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -12,6 +13,7 @@ export type TimeProgress = {
 export type HolidayCountdown = {
 	holiday: Holiday;
 	milliseconds: number;
+	knownOnly?: boolean;
 };
 
 function toBeijingTimestamp(date: Date): number {
@@ -84,7 +86,7 @@ export function getBeijingWeekProgress(date: Date = new Date()): TimeProgress {
 }
 
 function parseHolidayDate(date: string): number | null {
-	if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+	if (!/^\d{4,6}-\d{2}-\d{2}$/.test(date)) return null;
 	const [year, month, day] = date.split("-").map(Number);
 	const timestamp = toBeijingMidnight(year, month - 1, day);
 	const parsed = new Date(timestamp + BEIJING_OFFSET_MS);
@@ -115,64 +117,79 @@ export function hasOfficialHolidaySource(holiday: Holiday): boolean {
 	}
 }
 
+type Candidate = { holiday: Holiday; timestamp: number };
+type Schedule = { year: number; knownOnly: boolean; candidates: Candidate[] };
+const empty: readonly Holiday[] = [];
+const publicSchedules = new WeakMap<readonly Holiday[], Schedule>();
+const springSchedules = new WeakMap<readonly Holiday[], Schedule>();
+
+function nextCountdown(
+	now: Date,
+	overrides: readonly Holiday[],
+	spring: boolean,
+): HolidayCountdown | null {
+	const instant = now.getTime();
+	if (!Number.isFinite(instant)) return null;
+	const { year } = getBeijingParts(now);
+	const cache = spring ? springSchedules : publicSchedules;
+	let schedule = cache.get(overrides);
+	if (schedule?.year !== year) {
+		const candidates: Candidate[] = [];
+		const current = getAnnualHolidays(year);
+		for (const y of [year, year + 1]) {
+			const annual = y === year ? current : getAnnualHolidays(y);
+			const entries = new Map<string, Candidate>();
+			const add = (holiday: Holiday) => {
+				if (
+					(holiday.kind === "springFestival") !== spring ||
+					!holiday.coverageYears.includes(y)
+				)
+					return;
+				const timestamp = parseHolidayDate(holiday.date);
+				if (
+					timestamp === null ||
+					getBeijingParts(new Date(timestamp)).year !== y
+				)
+					return;
+				entries.set(spring ? "春节" : holiday.name, { holiday, timestamp });
+			};
+			for (const holiday of annual.holidays) add(holiday);
+			// 先按年份和节日订正，再筛选时间；否则已过的订正可能重新露出旧日期。
+			for (const holiday of overrides) {
+				if (
+					spring ? holiday.verified === true : hasOfficialHolidaySource(holiday)
+				)
+					add(holiday);
+			}
+			candidates.push(...entries.values());
+		}
+		schedule = {
+			year,
+			knownOnly: !spring && !current.complete,
+			candidates: candidates.sort((a, b) => a.timestamp - b.timestamp),
+		};
+		cache.set(overrides, schedule);
+	}
+	const next = schedule.candidates.find((c) => c.timestamp >= instant);
+	return next
+		? {
+				holiday: next.holiday,
+				milliseconds: next.timestamp - instant,
+				knownOnly: schedule.knownOnly,
+			}
+		: null;
+}
+
 export function getNextHolidayCountdown(
 	now: Date = new Date(),
-	holidays: readonly Holiday[] = [],
+	holidays: readonly Holiday[] = empty,
 ): HolidayCountdown | null {
-	const { year } = getBeijingParts(now);
-	const candidates = holidays
-		.filter(
-			(holiday) =>
-				holiday.kind !== "springFestival" &&
-				hasOfficialHolidaySource(holiday) &&
-				(holiday.coverageYears.includes(year) ||
-					holiday.coverageYears.includes(year + 1)),
-		)
-		.map((holiday) => ({ holiday, timestamp: parseHolidayDate(holiday.date) }))
-		.filter(
-			(candidate): candidate is { holiday: Holiday; timestamp: number } =>
-				candidate.timestamp !== null,
-		)
-		.filter((candidate) => candidate.timestamp >= now.getTime())
-		.filter((candidate) =>
-			candidate.holiday.coverageYears.includes(
-				new Date(candidate.timestamp + BEIJING_OFFSET_MS).getUTCFullYear(),
-			),
-		)
-		.sort((left, right) => left.timestamp - right.timestamp);
-	const next = candidates[0];
-	return next
-		? { holiday: next.holiday, milliseconds: next.timestamp - now.getTime() }
-		: null;
+	return nextCountdown(now, holidays, false);
 }
 
 export function getNextSpringFestivalCountdown(
 	now: Date = new Date(),
-	springFestivals: readonly Holiday[] = [],
+	springFestivals: readonly Holiday[] = empty,
 ): HolidayCountdown | null {
-	const { year } = getBeijingParts(now);
-	const candidates = springFestivals
-		.filter(
-			(holiday) =>
-				holiday.kind === "springFestival" &&
-				holiday.verified === true &&
-				(holiday.coverageYears.includes(year) ||
-					holiday.coverageYears.includes(year + 1)),
-		)
-		.map((holiday) => ({ holiday, timestamp: parseHolidayDate(holiday.date) }))
-		.filter(
-			(candidate): candidate is { holiday: Holiday; timestamp: number } =>
-				candidate.timestamp !== null,
-		)
-		.filter((candidate) => candidate.timestamp >= now.getTime())
-		.filter((candidate) =>
-			candidate.holiday.coverageYears.includes(
-				new Date(candidate.timestamp + BEIJING_OFFSET_MS).getUTCFullYear(),
-			),
-		)
-		.sort((left, right) => left.timestamp - right.timestamp);
-	const next = candidates[0];
-	return next
-		? { holiday: next.holiday, milliseconds: next.timestamp - now.getTime() }
-		: null;
+	return nextCountdown(now, springFestivals, true);
 }

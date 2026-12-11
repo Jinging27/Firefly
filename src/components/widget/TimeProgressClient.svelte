@@ -1,12 +1,12 @@
 <script module lang="ts">
-import type { Holiday } from "@/types/timeProgressConfig";
+import type { HolidayCountdown } from "@/utils/time-progress";
 
 export type InitialTimeProgress = {
 	year: { currentDay: number; percent: number };
 	month: { currentDay: number; percent: number };
 	week: { currentDay: number; percent: number };
-	holiday: { holiday: Holiday; milliseconds: number } | null;
-	springFestival: { holiday: Holiday; milliseconds: number } | null;
+	holiday: HolidayCountdown | null;
+	springFestival: HolidayCountdown | null;
 };
 
 function formatDurationValue(milliseconds: number): string {
@@ -91,7 +91,7 @@ onMount(() => {
 	{#if state.holiday}
 		<div class="mt-1 border-t border-neutral-200 pt-2 text-xs dark:border-neutral-700">
 			<div class="sr-only">节日数据来源：{state.holiday.holiday.source}</div>
-			<div class="flex items-center justify-between gap-2"><span>距最近节日</span><span class="text-right">{formatDurationValue(state.holiday.milliseconds)}</span></div>
+			<div class="flex items-center justify-between gap-2"><span>{state.holiday.knownOnly ? "距已知节日" : "距最近节日"}</span><span class="text-right">{formatDurationValue(state.holiday.milliseconds)}</span></div>
 			<div class="text-right text-[0.7rem] text-neutral-500 dark:text-neutral-400">{state.holiday.holiday.name}</div>
 		</div>
 	{:else if showEmptyCountdown}
@@ -103,6 +103,6 @@ onMount(() => {
 			<div class="flex items-center justify-between gap-2"><span>距春节</span><span class="text-right">{formatDurationValue(state.springFestival.milliseconds)}</span></div>
 		</div>
 	{:else if showEmptyCountdown}
-		<div class="border-t border-neutral-200 pt-2 text-xs dark:border-neutral-700"><div class="flex items-center justify-between"><span>距春节</span><span>暂无数据</span></div></div>
+		<div class="border-t border-neutral-200 pt-2 text-xs dark:border-neutral-700"><div class="flex items-center justify-between"><span>距春节</span><span>农历日期待核对</span></div></div>
 	{/if}
 </div>

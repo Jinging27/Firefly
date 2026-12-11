@@ -55,6 +55,113 @@ describe("北京时间进度", () => {
 });
 
 describe("节日倒计时", () => {
+	test("没有年度数据和农历能力时，一个完整公历周期的每天都有下一个节日", (t) => {
+		t.mock.method(Intl, "DateTimeFormat", () => {
+			throw new RangeError("不支持该历法");
+		});
+		const noOverrides = [] as const;
+		const day = 86_400_000;
+		for (
+			let at = Date.UTC(2501, 0, 1, 4);
+			at < Date.UTC(2901, 0, 1, 4);
+			at += day
+		) {
+			const next = getNextHolidayCountdown(new Date(at), noOverrides);
+			if (!next || next.milliseconds <= 0 || next.milliseconds > 153 * day)
+				assert.fail(new Date(at).toISOString());
+		}
+	});
+	test("超过本地历表仍能确认清明，不误选较晚的劳动节", () => {
+		// JPL Horizons：2101-04-05 北京零点太阳视黄经 14.733°，次日零点 15.719°。
+		const now = beijingDate(2101, 3, 1);
+		const next = getNextHolidayCountdown(now, []);
+		assert.equal(next?.holiday.date, "2101-04-05");
+		assert.equal(next?.holiday.name, "清明节");
+		assert.equal(next?.knownOnly, false);
+	});
+
+	test("缺少系统农历且超出天文资料时，固定日期仍有值并标明范围", (t) => {
+		t.mock.method(Intl, "DateTimeFormat", () => {
+			throw new RangeError("不支持该历法");
+		});
+		const next = getNextHolidayCountdown(beijingDate(2601, 3, 1), []);
+		assert.equal(next?.holiday.date, "2601-05-01");
+		assert.equal(next?.knownOnly, true);
+		assert.equal(
+			getNextSpringFestivalCountdown(beijingDate(2601, 3, 1), []),
+			null,
+		);
+	});
+	test("没有年度配置仍选真正最近的节日，春节单列，闰月不重复过节", () => {
+		for (const [instant, name, date] of [
+			["2028-01-02", "清明节", "2028-04-04"],
+			["2028-05-02", "端午节", "2028-05-28"],
+			["2028-06-01", "国庆节", "2028-10-01"],
+			["2028-10-02", "中秋节", "2028-10-03"],
+			["2033-08-01", "中秋节", "2033-09-08"],
+			["2100-01-02", "清明节", "2100-04-05"],
+		]) {
+			const next = getNextHolidayCountdown(
+				new Date(`${instant}T12:00:00+08:00`),
+				[],
+			);
+			assert.equal(next?.holiday.name, name, instant);
+			assert.equal(next?.holiday.date, date, instant);
+		}
+		assert.equal(
+			getNextSpringFestivalCountdown(beijingDate(2027, 2, 7), [])?.holiday.date,
+			"2028-01-26",
+		);
+	});
+
+	test("配置永远停在 2027 年也能跨过每个北京午夜和历表末年", () => {
+		for (const year of [2028, 2036, 2099, 2100, 2101, 2200, 2400]) {
+			const midnight = beijingDate(year + 1, 1, 1).getTime();
+			for (const ms of [1000, 1, 0]) {
+				const next = getNextHolidayCountdown(
+					new Date(midnight - ms),
+					timeProgressConfig.holidays,
+				);
+				assert.equal(next?.holiday.date, `${year + 1}-01-01`);
+				assert.equal(next?.milliseconds, ms);
+			}
+			assert.ok(
+				getNextHolidayCountdown(new Date(midnight + 1), [])?.milliseconds,
+			);
+			const spring = getNextSpringFestivalCountdown(
+				new Date(midnight),
+				timeProgressConfig.springFestivals,
+			);
+			assert.ok(spring?.holiday.date.startsWith(`${year + 1}-`));
+		}
+	});
+
+	test("核验订正取代同年同名默认日期，过了订正日期后不重复出现", () => {
+		const correction = {
+			name: "清明节",
+			date: "2028-04-03",
+			source: "测试用订正",
+			sourceUrl: "https://www.gov.cn/",
+			verified: true,
+			coverageYears: [2028],
+		};
+		assert.equal(
+			getNextHolidayCountdown(beijingDate(2028, 4, 2), [correction])?.holiday
+				.source,
+			correction.source,
+		);
+		assert.equal(
+			getNextHolidayCountdown(beijingDate(2028, 4, 4), [correction])?.holiday
+				.name,
+			"劳动节",
+		);
+		assert.equal(
+			getNextHolidayCountdown(beijingDate(2028, 4, 2), [
+				{ ...correction, verified: false },
+			])?.holiday.date,
+			"2028-04-04",
+		);
+	});
 	test("首页在 2026 年 12 月分别倒数元旦与春节", () => {
 		const now = new Date("2026-12-11T16:27:09+08:00");
 		const next = getNextHolidayCountdown(now, timeProgressConfig.holidays);
@@ -126,7 +233,7 @@ describe("节日倒计时", () => {
 		assert.equal(countdown?.milliseconds, 16 * 24 * 60 * 60 * 1000);
 	});
 
-	test("只从覆盖当前年份的可审计数据中选择下一节日", () => {
+	test("手工只写国庆也不能跳过更早的中秋", () => {
 		const countdown = getNextHolidayCountdown(beijingDate(2026, 9, 6), [
 			{
 				name: "国庆节",
@@ -137,12 +244,15 @@ describe("节日倒计时", () => {
 				coverageYears: [2026],
 			},
 		]);
-		assert.equal(countdown?.holiday.name, "国庆节");
-		assert.equal(countdown?.milliseconds, 25 * 24 * 60 * 60 * 1000);
+		assert.equal(countdown?.holiday.name, "中秋节");
+		assert.equal(countdown?.milliseconds, 19 * 24 * 60 * 60 * 1000);
 	});
 
-	test("当前和下一年份数据不足时安全隐藏倒计时", () => {
-		assert.equal(getNextHolidayCountdown(beijingDate(2026, 12, 31), []), null);
+	test("空表、来源不符和未核验记录均不能遮住正常的节日", () => {
+		assert.equal(
+			getNextHolidayCountdown(beijingDate(2026, 12, 31), [])?.holiday.date,
+			"2027-01-01",
+		);
 		assert.equal(
 			getNextHolidayCountdown(beijingDate(2026, 12, 31), [
 				{
@@ -153,8 +263,8 @@ describe("节日倒计时", () => {
 					sourceUrl: "https://example.com/holiday",
 					coverageYears: [2026],
 				},
-			]),
-			null,
+			])?.holiday.sourceUrl === "https://example.com/holiday",
+			false,
 		);
 		assert.equal(
 			getNextHolidayCountdown(beijingDate(2026, 9, 6), [
@@ -165,8 +275,8 @@ describe("节日倒计时", () => {
 					verified: false,
 					coverageYears: [2026],
 				},
-			]),
-			null,
+			])?.holiday.name,
+			"中秋节",
 		);
 	});
 
@@ -192,8 +302,8 @@ describe("节日倒计时", () => {
 						sourceUrl,
 						coverageYears: [2026],
 					},
-				]),
-				null,
+				])?.holiday.name,
+				"中秋节",
 			);
 		}
 		assert.equal(
@@ -220,8 +330,9 @@ describe("节日倒计时", () => {
 			kind: "springFestival" as const,
 		};
 		assert.equal(
-			getNextHolidayCountdown(beijingDate(2026, 9, 9), [springFestival]),
-			null,
+			getNextHolidayCountdown(beijingDate(2026, 9, 9), [springFestival])
+				?.holiday.name,
+			"中秋节",
 		);
 		const countdown = getNextSpringFestivalCountdown(beijingDate(2026, 9, 9), [
 			springFestival,

@@ -63,5 +63,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: 验证节日倒计时与跨年回退
+        run: pnpm run test:holidays
+
       - name: Run Astro Build
         run: pnpm astro build

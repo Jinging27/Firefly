@@ -9,7 +9,7 @@ const notice2027 = {
 
 export const timeProgressConfig: TimeProgressConfig = Object.freeze({
 	title: "时间进度",
-	// 倒计时取节日当天的北京时间零点，连休的起始日期可能更早。
+	// 可选的年度订正，优先于本地历表。两份配置都可以为空；倒计时取节日本日的北京零点。
 	holidays: Object.freeze([
 		{
 			name: "中秋节",
@@ -46,7 +46,7 @@ export const timeProgressConfig: TimeProgressConfig = Object.freeze({
 			coverageYears: Object.freeze([2028]),
 		},
 	]),
-	// 春节日期是本地审核的农历换算结果，不在浏览器端发起请求；每年更新前需重新核对。
+	// 有明确依据时可以订正某年的春节；日常无需逐年续填。
 	springFestivals: Object.freeze([
 		{
 			name: "春节",
