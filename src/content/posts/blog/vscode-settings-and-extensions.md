@@ -29,13 +29,14 @@ updated: 2026-12-11
 }
 ```
 
-|配置|作用|实际效果|
-|---|---|---|
-|`files.autoSave: "afterDelay"`|延迟自动保存|编辑内容后，等待一段时间自动保存|
-|`files.autoSaveDelay: 1000`|自动保存延迟时间|停止编辑 1000 毫秒（1 秒）后自动保存|
-|`files.autoGuessEncoding: true`|自动猜测文件编码|打开文件时尝试识别文件编码|
-|`files.trimTrailingWhitespace: true`|删除行尾空格|保存时自动清除每一行末尾多余的空格和制表符|
-|`files.insertFinalNewline: true`|文件末尾添加换行符|保存时确保文件最后有一个换行符|
+| 配置                                   | 作用        | 实际效果                   |
+| ------------------------------------ | --------- | ---------------------- |
+| `files.autoSave: "afterDelay"`       | 延迟自动保存    | 编辑内容后，等待一段时间自动保存       |
+| `files.autoSaveDelay: 1000`          | 自动保存延迟时间  | 停止编辑 1000 毫秒（1 秒）后自动保存 |
+| `files.autoGuessEncoding: true`      | 自动猜测文件编码  | 打开文件时尝试识别文件编码          |
+| `files.trimTrailingWhitespace: true` | 删除行尾空格    | 保存时自动清除每一行末尾多余的空格和制表符  |
+| `files.insertFinalNewline: true`     | 文件末尾添加换行符 | 保存时确保文件最后有一个换行符        |
+
 `autoSave` 配合热更新（HMR）非常顺手，改完抬手就能看到浏览器刷新。但有个坑要提前说：**开了自动保存后，`editor.formatOnSave` 会跟着频繁触发**。如果格式化工具配置有问题，光标会在你打字过程中被格式化打乱。所以这两项要么一起配好，要么都别开。
 
 `autoGuessEncoding` 会在打开文件的时候自动判断编码类型，然后再打开，对中文用户实用——接手别人的 GBK 文件时不至于开出一屏乱码。
@@ -67,6 +68,7 @@ updated: 2026-12-11
 |`editor.linkedEditing: true`|联动编辑|修改 HTML 标签的起始标签时，自动同步修改结束标签|
 |`editor.suggestSelection: "recentlyUsed"`|记忆最近使用的补全项|自动补全时优先选择之前使用过的建议|
 |`editor.acceptSuggestionOnEnter: "smart"`|智能回车接受补全|只有接受建议确实能改变当前文本时，才用 Enter 接受建议|
+
 `stickyScroll` 是我觉得最被低估的一个。往下滚长文件时，当前所在的函数名、类名会钉在编辑器顶部，不用再反复往上翻找"我现在在哪个函数里"。
 
 `linkedEditing` 写 HTML/JSX 时改开标签，闭标签自动同步，不用再手动改两遍。
@@ -92,6 +94,7 @@ updated: 2026-12-11
 | `editor.cursorBlinking`             | 光标闪烁样式    | 设置为 `smooth` 后，光标会平滑地渐隐渐现     |
 | `workbench.list.smoothScrolling`    | 工作台列表平滑滚动 | 文件资源管理器、搜索结果、扩展列表等滚动更平滑       |
 | `editor.mouseWheelZoom`             | 鼠标滚轮缩放编辑器 | 按住 `Ctrl` 并滚动鼠标滚轮，可以放大或缩小代码字体 |
+
 纯体感项，不影响功能。`mouseWheelZoom` 是 `Ctrl + 滚轮` 缩放字号，演示或投屏时很方便。
 
 > [!TIP] 关于动效
