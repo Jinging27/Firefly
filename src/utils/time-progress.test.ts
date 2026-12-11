@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { timeProgressConfig } from "../config/timeProgressConfig";
 import {
 	getBeijingMonthProgress,
 	getBeijingWeekProgress,
@@ -54,6 +55,52 @@ describe("北京时间进度", () => {
 });
 
 describe("节日倒计时", () => {
+	test("首页在 2026 年 12 月分别倒数元旦与春节", () => {
+		const now = new Date("2026-12-11T16:27:09+08:00");
+		const next = getNextHolidayCountdown(now, timeProgressConfig.holidays);
+		assert.equal(next?.holiday.name, "元旦");
+		assert.equal(next?.milliseconds, 1_755_171_000);
+		const spring = getNextSpringFestivalCountdown(
+			now,
+			timeProgressConfig.springFestivals,
+		);
+		assert.equal(spring?.holiday.date, "2027-02-06");
+		assert.equal(spring?.milliseconds, 4_865_571_000);
+	});
+
+	test("元旦倒计时在北京时间零点归零", () => {
+		for (const [instant, remaining] of [
+			["2026-12-31T15:59:59Z", 1000],
+			["2026-12-31T16:00:00Z", 0],
+		] as const) {
+			const next = getNextHolidayCountdown(
+				new Date(instant),
+				timeProgressConfig.holidays,
+			);
+			assert.equal(next?.holiday.date, "2027-01-01");
+			assert.equal(next?.milliseconds, remaining);
+		}
+	});
+
+	test("按节日本日选取 2027 年下一普通节日并衔接下一年", () => {
+		for (const [instant, name, date] of [
+			["2027-01-01T00:00:00.001+08:00", "清明节", "2027-04-05"],
+			["2027-04-03T12:00:00+08:00", "清明节", "2027-04-05"],
+			["2027-04-06T12:00:00+08:00", "劳动节", "2027-05-01"],
+			["2027-05-02T12:00:00+08:00", "端午节", "2027-06-09"],
+			["2027-06-10T12:00:00+08:00", "中秋节", "2027-09-15"],
+			["2027-09-16T12:00:00+08:00", "国庆节", "2027-10-01"],
+			["2027-10-02T12:00:00+08:00", "元旦", "2028-01-01"],
+		]) {
+			const next = getNextHolidayCountdown(
+				new Date(instant),
+				timeProgressConfig.holidays,
+			);
+			assert.equal(next?.holiday.name, name, instant);
+			assert.equal(next?.holiday.date, date, instant);
+		}
+	});
+
 	test("优先选择当前年份距离最近的已核验公共节日", () => {
 		const countdown = getNextHolidayCountdown(beijingDate(2026, 9, 9), [
 			{
